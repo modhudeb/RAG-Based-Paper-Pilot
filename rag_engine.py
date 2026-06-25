@@ -436,7 +436,8 @@ ANSWER:
                         "content": prompt
                     }
                 ],
-                temperature=0.1
+                temperature=0.1,
+                max_tokens=1024
             )
 
             return response.choices[0].message.content.strip()
@@ -485,7 +486,8 @@ def _call_groq_safe(model: str, prompt: str):
                     "content": prompt
                 }
             ],
-            temperature=0.1
+            temperature=0.1,
+            max_tokens=1024
         )
 
         return response.choices[0].message.content.strip(), None
