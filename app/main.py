@@ -63,6 +63,7 @@ app = FastAPI(
 )
 
 BASE_DIR = Path(__file__).resolve().parent
+DB_PATH = str(BASE_DIR.parent / "data" / "chat_history.db")
 
 UPLOAD_DIR = BASE_DIR / "uploads"
 UPLOAD_DIR.mkdir(exist_ok=True)
@@ -125,7 +126,7 @@ async def list_sessions():
     sessions = {}
 
     # Sessions from chat history
-    conn = sqlite3.connect("data/chat_history.db")
+    conn = sqlite3.connect(DB_PATH)
     rows = conn.execute(
         """
         SELECT DISTINCT session_id,
@@ -163,9 +164,6 @@ async def list_sessions():
         {"session_id": s[0], "created_at": s[1]}
         for s in sorted_sessions
     ]
-
-
-DB_PATH = str(BASE_DIR.parent / "data" / "chat_history.db")
 
 
 @app.delete("/session/{session_id}")

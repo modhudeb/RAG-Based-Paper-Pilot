@@ -1,3 +1,4 @@
+from pathlib import Path
 from PyPDF2 import PdfReader
 import requests
 import numpy as np
@@ -94,7 +95,7 @@ def retrieve(query: str, index, chunks: list, top_k: int = 3) -> list:
 
 load_dotenv()
 
-DB_PATH = "data/chat_history.db"
+DB_PATH = str(Path(__file__).resolve().parent / "data" / "chat_history.db")
 
 GROQ_CLIENT = Groq(
     api_key=os.getenv("GROQ_API_KEY")
