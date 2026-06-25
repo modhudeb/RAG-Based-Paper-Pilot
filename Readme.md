@@ -53,8 +53,8 @@ User Question
      │
      ▼
 ┌─────────────┐    Contains "dataset link",
-│  Keyword     │    "github repository", etc.
-│  Router      │──────────────────────────► HYBRID ROUTE
+│  Keyword    │    "github repository", etc.
+│  Router     │──────────────────────────► HYBRID ROUTE
 │             │    (Paper + Web)
 │             │
 │             │    Contains "url", "doi",
@@ -138,81 +138,82 @@ Real-time token-by-token streaming for both Groq and Ollama providers via Server
 ---
 
 ## Architecture
-
 ```
+
 ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   PDF Upload  │────►│  Extract Text │────►│    Chunk     │
-│   (PyPDF2)    │     │  (Per Page)   │     │  (500 words) │
+│  PDF Upload  │────►│ Extract Text │────►│    Chunk     │
+│   (PyPDF2)   │     │ (Per Page)   │     │ (500 words)  │
 └──────────────┘     └──────────────┘     └──────┬───────┘
                                                   │
                                                   ▼
                                           ┌──────────────┐
-                                          │   Embed       │
-                                          │ (MiniLM-L6)   │
+                                          │    Embed     │
+                                          │ (MiniLM-L6)  │
                                           └──────┬───────┘
-                                                  │
-                                                  ▼
+                                                 │
+                                                 ▼
                                           ┌──────────────┐
-                                          │  FAISS Index  │
-                                          │  (L2 + Disk)  │
+                                          │ FAISS Index  │
+                                          │ (L2 + Disk)  │
                                           └──────┬───────┘
-                                                  │
-                    User Question                  │
-                          │                        │
-                          ▼                        │
-                   ┌──────────────┐                │
-                   │  Condense     │                │
-                   │  Follow-up    │                │
-                   │  Question     │                │
-                   └──────┬───────┘                │
-                          │                        │
-                          ▼                        │
-                   ┌──────────────┐                │
-                   │  Route Query  │                │
-                   │ (RAG/Web/     │                │
-                   │  Hybrid)      │                │
-                   └──┬─────┬─────┘                │
-                      │     │                      │
-            ┌─────────┘     └──────────┐           │
-            ▼                          ▼           │
-     ┌──────────────┐         ┌──────────────┐     │
-     │  FAISS Top-10 │         │  Tavily Web  │     │
-     │  Retrieve     │         │  Search      │     │
-     └──────┬───────┘         └──────┬───────┘     │
-            │                         │             │
-            ▼                         │             │
-     ┌──────────────┐                 │             │
-     │  Cross-Encoder│                │             │
-     │  Rerank → Top-3│               │             │
-     └──────┬───────┘                 │             │
-            │                         │             │
-            └──────────┬──────────────┘             │
-                       ▼                            │
-                ┌──────────────┐                    │
-                │  Build Prompt │◄───────────────────┘
-                │  (Context +   │       (Paper chunks)
-                │   History)    │
-                └──────┬───────┘
-                       │
-                       ▼
-              ┌────────────────┐
-              │   LLM Provider  │
-              │  ┌──────┐      │
-              │  │ Groq │      │
-              │  └──────┘      │
-              │  ┌──────┐      │
-              │  │Ollama│      │
-              │  └──────┘      │
-              └───────┬────────┘
-                      │
-                      ▼
-               ┌──────────────┐
-               │  Streamed      │
-               │  Response      │
-               └──────────────┘
-```
+                                                 │
+                                                 │
+                     User Question               │
+                            │                    │
+                            ▼                    │
+                   ┌──────────────┐              │
+                   │   Condense   │              │
+                   │   Follow-up  │              │
+                   │   Question   │              │
+                   └──────┬───────┘              │
+                          │                      │
+                          ▼                      │
+                   ┌──────────────┐              │
+                   │  Route Query │              │
+                   │ (RAG / Web / │              │
+                   │   Hybrid)    │              │
+                   └──────┬───────┘              │
+                          │                      │
+                  ┌───────┴────────┐             │
+                  ▼                ▼             │
+         ┌──────────────┐  ┌──────────────┐      │
+         │ FAISS Top-10 │  │ Tavily Web   │      │
+         │  Retrieve    │  │   Search     │      │
+         └──────┬───────┘  └──────┬───────┘      │
+                │                 │              │
+                ▼                 │              │
+         ┌──────────────┐         │              │
+         │ Cross-Encoder│         │              │
+         │ Rerank Top-3 │         │              │
+         └──────┬───────┘         │              │
+                │                 │              │
+                └────────┬────────┘              │
+                         ▼                       │
+                  ┌──────────────┐◄──────────────┘
+                  │ Build Prompt │
+                  │ (Context +   │
+                  │  History)    │
+                  └──────┬───────┘
+                         │
+                         ▼
+                 ┌────────────────┐
+                 │  LLM Provider  │
+                 │ ┌────────────┐ │
+                 │ │    Groq    │ │
+                 │ └────────────┘ │
+                 │ ┌────────────┐ │
+                 │ │   Ollama   │ │
+                 │ └────────────┘ │
+                 └──────┬─────────┘
+                        │
+                        ▼
+                 ┌──────────────┐
+                 │   Streamed   │
+                 │   Response   │
+                 └──────────────┘
 
 ---
+```
 
 ## Tech Stack
 
