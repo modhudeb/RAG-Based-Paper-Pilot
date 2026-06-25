@@ -1,0 +1,7 @@
+PyPDF2
+sentence-transformers
+faiss-cpu
+groq
+streamlit
+python-dotenv
+requests
