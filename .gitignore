@@ -79,3 +79,6 @@ venv/
 __pycache__/
 *.pyc
 data/
+testme.py
+.claude
+uploads/

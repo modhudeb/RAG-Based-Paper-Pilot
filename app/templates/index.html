@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Paper Pilot</title>
+    <link
+        rel="icon"
+        type="image/png"
+        href="{{ url_for('static', path='images/logo.png') }}"
+    >
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', path='css/style.css') }}"
+    >
+</head>
+<body>
+
+<div class="app-container">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+
+        <div class="logo-section">
+            <img
+                src="{{ url_for('static', path='images/logo.png') }}"
+                alt="Paper Pilot"
+            >
+            <div>
+                <h1>Paper Pilot</h1>
+                <p>Research Assistant</p>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14 2 14 8 20 8"/>
+                    <line x1="12" y1="18" x2="12" y2="12"/>
+                    <line x1="9" y1="15" x2="15" y2="15"/>
+                </svg>
+                Upload Paper
+            </h3>
+            <input
+                type="file"
+                id="pdf-upload"
+                accept=".pdf"
+            >
+            <button id="upload-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                Upload PDF
+            </button>
+        </div>
+
+        <div class="section">
+            <h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
+                    <line x1="8" y1="21" x2="16" y2="21"/>
+                    <line x1="12" y1="17" x2="12" y2="21"/>
+                </svg>
+                Provider
+            </h3>
+            <select id="provider-select">
+                <option value="ollama">Ollama</option>
+                <option value="groq">Groq</option>
+            </select>
+        </div>
+
+        <div class="section">
+            <h3>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+                    <path d="M2 17l10 5 10-5"/>
+                    <path d="M2 12l10 5 10-5"/>
+                </svg>
+                Model
+            </h3>
+            <select id="model-select"></select>
+        </div>
+
+        <div class="section">
+            <button id="clear-chat-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                </svg>
+                Clear Chat
+            </button>
+        </div>
+
+    </aside>
+
+    <!-- Sessions Sidebar -->
+    <aside class="sessions-sidebar">
+        <div class="sessions-header">
+            <h3>Chat History</h3>
+        </div>
+        <div id="sessions-list" class="sessions-list">
+            <p class="sessions-empty">No past chats yet.</p>
+        </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="chat-container">
+
+        <div class="chat-header">
+            <img
+                src="{{ url_for('static', path='images/logo.png') }}"
+                alt="Bot"
+            >
+            <h2>Paper Pilot</h2>
+            <div class="status-dot"></div>
+        </div>
+
+        <div
+            id="chat-messages"
+            class="chat-messages"
+        >
+            <div class="welcome-card">
+                <img
+                    src="{{ url_for('static', path='images/logo.png') }}"
+                    alt="Paper Pilot"
+                >
+                <h3>Welcome to Paper Pilot</h3>
+                <p>
+                    Upload a research paper (PDF) and start asking questions.
+                    Toggle web search to include online results.
+                </p>
+            </div>
+        </div>
+
+        <div class="chat-input-container">
+
+            <div class="input-wrapper">
+                <textarea
+                    id="user-input"
+                    placeholder="Ask something about the paper..."
+                    rows="1"
+                ></textarea>
+
+                <button
+                    id="web-toggle"
+                    class="web-toggle"
+                    title="Toggle web search"
+                >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="2" y1="12" x2="22" y2="12"/>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    </svg>
+                    <span>Web</span>
+                </button>
+            </div>
+
+            <button id="send-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="loading-overlay hidden">
+    <div class="loading-box">
+        <div class="loading-spinner"></div>
+        <p id="loading-text">Processing...</p>
+    </div>
+</div>
+
+<!-- Modal -->
+<div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+        <div id="modal-icon" class="modal-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+        </div>
+        <h3 id="modal-title">Notice</h3>
+        <p id="modal-message"></p>
+        <div id="modal-actions" class="modal-actions">
+            <button id="modal-confirm" class="modal-btn modal-btn-primary">OK</button>
+            <button id="modal-cancel" class="modal-btn modal-btn-secondary hidden">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', path='js/app.js') }}"></script>
+
+</body>
+</html>
