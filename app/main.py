@@ -165,10 +165,36 @@ async def list_sessions():
     ]
 
 
+DB_PATH = str(BASE_DIR.parent / "data" / "chat_history.db")
+
+
+@app.delete("/session/{session_id}")
+async def delete_session(session_id: str):
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.execute(
+        "DELETE FROM chat_history WHERE session_id = ?",
+        (session_id,)
+    )
+    conn.commit()
+    conn.close()
+
+    if session_id in ACTIVE_DOCUMENTS:
+        del ACTIVE_DOCUMENTS[session_id]
+
+    # Remove uploaded files so the session stops appearing in /sessions
+    for ext in (".faiss", ".pdf"):
+        f = UPLOAD_DIR / f"{session_id}{ext}"
+        if f.exists():
+            f.unlink()
+
+    return {"message": "Session deleted."}
+
+
 @app.get("/session/{session_id}")
 async def get_session(session_id: str):
 
-    conn = sqlite3.connect("data/chat_history.db")
+    conn = sqlite3.connect(DB_PATH)
     rows = conn.execute(
         """
         SELECT user_message, assistant_message
@@ -203,7 +229,6 @@ async def restore_session(session_id: str):
 
     index = load_faiss_index(faiss_path)
 
-    # Rebuild chunks from the PDF
     text = load_pdf(pdf_path)
     chunks = chunk_text(text)
 
@@ -214,24 +239,6 @@ async def restore_session(session_id: str):
     }
 
     return {"message": "Session restored.", "chunks": len(chunks)}
-
-
-@app.delete("/session/{session_id}")
-async def delete_session(session_id: str):
-
-    conn = sqlite3.connect("data/chat_history.db")
-    conn.execute(
-        "DELETE FROM chat_history WHERE session_id = ?",
-        (session_id,)
-    )
-    conn.commit()
-    conn.close()
-
-    # Also remove from active memory if present
-    if session_id in ACTIVE_DOCUMENTS:
-        del ACTIVE_DOCUMENTS[session_id]
-
-    return {"message": "Session deleted."}
 
 
 # ==========================================================

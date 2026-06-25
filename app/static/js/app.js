@@ -301,14 +301,33 @@ async function loadSessions() {
 async function loadSession(sessionId) {
     currentSessionId = sessionId;
     localStorage.setItem("paper_pilot_session", sessionId);
-    sendBtn.disabled = false;
-    userInput.disabled = false;
+    sendBtn.disabled = true;
+    userInput.disabled = true;
 
     chatMessages.innerHTML = "";
 
     try {
+        // Restore the session's FAISS index into memory first
+        const restoreResponse = await fetch(
+            `${API_BASE}/session/${sessionId}/restore`,
+            { method: "POST" }
+        );
+
+        if (!restoreResponse.ok) {
+            currentSessionId = null;
+            localStorage.removeItem("paper_pilot_session");
+            showModal("Session files not found on disk. This chat cannot be restored.", {
+                title: "Error",
+                error: true
+            });
+            return;
+        }
+
         const response = await fetch(`${API_BASE}/session/${sessionId}`);
         const messages = await response.json();
+
+        sendBtn.disabled = false;
+        userInput.disabled = false;
 
         if (messages.length === 0) {
             chatMessages.innerHTML = `
@@ -326,6 +345,8 @@ async function loadSession(sessionId) {
         }
     } catch (error) {
         console.error("Failed to load session:", error);
+        sendBtn.disabled = false;
+        userInput.disabled = false;
         chatMessages.innerHTML = `
             <div class="welcome-card">
                 <img src="${BOT_AVATAR}" alt="Paper Pilot">
