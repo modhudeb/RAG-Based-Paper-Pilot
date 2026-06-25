@@ -3,7 +3,7 @@ import requests
 import numpy as np
 import faiss
 import os
-from sentence_transformers import CrossEncoder
+from sentence_transformers import CrossEncoder, SentenceTransformer
 from groq import Groq
 from dotenv import load_dotenv
 import os
@@ -11,6 +11,9 @@ import sqlite3
 from groq import Groq
 from dotenv import load_dotenv
 
+
+# Load sentence-transformer model once at module level
+EMBED_MODEL = SentenceTransformer("all-MiniLM-L6-v2")
 
 
 # Loading PDF and extracting text
@@ -36,19 +39,15 @@ def chunk_text(text: str, chunk_size: int = 500, overlap: int = 10) -> list:
     return chunks
 
 
-# Embedding text using an external API
+# Embedding text using sentence-transformers (fast, local)
 def get_embedding(text: str) -> list:
-    response = requests.post(
-        "http://localhost:11434/api/embeddings",
-        json={"model": "nomic-embed-text", "prompt": text}
-    )
-    return response.json()["embedding"]
+    return EMBED_MODEL.encode(text).tolist()
 
 
-# Embedding chunks of text
+# Embedding chunks of text in a single batch
 def embed_chunks(chunks: list) -> np.ndarray:
     print(f"Embedding {len(chunks)} chunks...")
-    embeddings = [get_embedding(chunk) for chunk in chunks]
+    embeddings = EMBED_MODEL.encode(chunks, show_progress_bar=False)
     return np.array(embeddings, dtype="float32")
 
 
@@ -343,6 +342,38 @@ Standalone Question:
 # ANSWER GENERATION
 # ==========================================================
 
+def build_rag_prompt(
+    query: str,
+    chunks: list,
+    history_text: str
+):
+    context = "\n\n---\n\n".join(
+        chunks
+    )
+
+    prompt = f"""
+You are a research assistant.
+
+Use ONLY the provided context.
+
+CONTEXT:
+
+{context}
+
+CHAT HISTORY:
+
+{history_text}
+
+QUESTION:
+
+{query}
+
+ANSWER:
+"""
+
+    return prompt
+
+
 def generate_answer(
     query: str,
     chunks: list,
@@ -396,18 +427,23 @@ ANSWER:
 
     if provider.lower() == "groq":
 
-        response = GROQ_CLIENT.chat.completions.create(
-            model=model,
-            messages=[
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            temperature=0.1
-        )
+        try:
+            response = GROQ_CLIENT.chat.completions.create(
+                model=model,
+                messages=[
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                temperature=0.1
+            )
 
-        return response.choices[0].message.content.strip()
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            if "terms" in str(e).lower():
+                return "ERROR:MODEL_TERMS_REQUIRED"
+            return f"ERROR:{e}"
 
     # --------------------------
     # OLLAMA
@@ -433,5 +469,161 @@ ANSWER:
         f"Unsupported provider: {provider}"
     )
 
+
+def _call_groq_safe(model: str, prompt: str):
+    """
+    Call Groq with error handling.
+    Returns (answer_string, error_string_or_None).
+    """
+
+    try:
+        response = GROQ_CLIENT.chat.completions.create(
+            model=model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            temperature=0.1
+        )
+
+        return response.choices[0].message.content.strip(), None
+    except Exception as e:
+        return None, str(e)
+
+
+def generate_hybrid_answer(
+    query: str,
+    rag_chunks: list,
+    web_context: str,
+    provider: str,
+    model: str
+):
+    """
+    Combine PDF and web knowledge.
+    """
+
+    rag_context = "\n\n".join(
+        rag_chunks
+    )
+
+    prompt = f"""
+You are a research assistant.
+
+Use BOTH:
+
+1. Paper Context
+2. Web Search Results
+
+If web results contain links,
+include them in the answer.
+
+PAPER CONTEXT:
+
+{rag_context}
+
+WEB RESULTS:
+
+{web_context}
+
+QUESTION:
+
+{query}
+
+ANSWER:
+"""
+
+    if provider.lower() == "groq":
+
+        answer, error = _call_groq_safe(model, prompt)
+
+        if error:
+            if "terms" in error.lower():
+                return "ERROR:MODEL_TERMS_REQUIRED"
+            return f"ERROR:{error}"
+
+        return answer
+
+    elif provider.lower() == "ollama":
+
+        response = requests.post(
+            "http://localhost:11434/api/generate",
+            json={
+                "model": model,
+                "prompt": prompt,
+                "stream": False
+            },
+            timeout=300
+        )
+
+        response.raise_for_status()
+
+        return response.json()["response"].strip()
+
+    raise ValueError(
+        f"Unsupported provider: {provider}"
+    )
+
+
+def generate_web_answer(
+    query: str,
+    web_context: str,
+    provider: str,
+    model: str
+):
+    """
+    Answer using web search results.
+    """
+
+    prompt = f"""
+You are a research assistant.
+
+Use ONLY the web search results below.
+
+If the answer is not available,
+say you could not find it.
+
+WEB RESULTS:
+
+{web_context}
+
+QUESTION:
+
+{query}
+
+ANSWER:
+"""
+
+    if provider.lower() == "groq":
+
+        answer, error = _call_groq_safe(model, prompt)
+
+        if error:
+            if "terms" in error.lower():
+                return "ERROR:MODEL_TERMS_REQUIRED"
+            return f"ERROR:{error}"
+
+        return answer
+
+    elif provider.lower() == "ollama":
+
+        response = requests.post(
+            "http://localhost:11434/api/generate",
+            json={
+                "model": model,
+                "prompt": prompt,
+                "stream": False
+            },
+            timeout=300
+        )
+
+        response.raise_for_status()
+
+        return response.json()["response"].strip()
+
+    raise ValueError(
+        f"Unsupported provider: {provider}"
+    )
 
 
